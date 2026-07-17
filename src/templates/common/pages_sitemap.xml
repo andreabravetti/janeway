@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="/static/common/xslt/sitemap.xsl"?>
+<urlset
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9 http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd"
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:janeway="https://janeway.systems">
+  <janeway:sitemap_name>
+    {{ journal.name }} Pages
+  </janeway:sitemap_name>
+  <janeway:higher_sitemap>
+    <janeway:loc>
+      {% stateless_site_url journal url_name='journal_sitemap' %}
+    </janeway:loc>
+    <janeway:loc_label>
+      {{ journal.name }}
+    </janeway:loc_label>
+  </janeway:higher_sitemap>
+  {% for page in pages %}
+    <url>
+      <loc>{{ journal.site_url }}{% url 'cms_page' page.name %}</loc>
+      <lastmod>{{ page.edited|date:"Y-m-d" }}</lastmod>
+      <changefreq>monthly</changefreq>
+      <janeway:loc_label>{{ page.display_name }}</janeway:loc_label>
+    </url>
+  {% endfor %}
+</urlset>

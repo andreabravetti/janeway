@@ -13,6 +13,7 @@ from bs4 import BeautifulSoup
 from django.apps import apps
 from django.conf import settings
 from django.http import QueryDict
+from django.urls import reverse
 from django.test import TestCase, override_settings
 from django.utils import timezone, translation
 from django.core import mail
@@ -46,6 +47,7 @@ from utils.forms import (
     KeywordModelForm,
     plain_text_validator,
 )
+from cms import models as cms_models
 from utils.logic import generate_sitemap
 from utils.testing import helpers
 from utils.testing.context_managers import janeway_setting_override
@@ -187,6 +189,18 @@ class UtilsTests(TestCase):
         )
         cls.issue_one.articles.add(cls.article_one)
 
+        # Setup a CMS page for sitemap testing
+        cls.journal_content_type = ContentType.objects.get_for_model(
+            cls.journal_one
+        )
+        cls.cms_page, created = cms_models.Page.objects.get_or_create(
+            content_type=cls.journal_content_type,
+            object_id=cls.journal_one.pk,
+            name="about",
+            display_name="About",
+            content="<p>Test page content</p>",
+        )
+
     # Helper function for email subjects
     def get_default_email_subject(self, setting_name, journal=None):
         journal = journal or self.journal_one
@@ -256,6 +270,33 @@ class SitemapTests(UtilsTests):
         self.assertEqual(
             soup.select("sitemap > loc_label")[0].get_text(strip=True),
             self.issue_one.non_pretty_issue_identifier,
+        )
+
+    @override_settings(URL_CONFIG="path")
+    def test_pages_sitemap_generation(self):
+        file = io.StringIO()
+        generate_sitemap(
+            file=file,
+            pages=self.journal_one,
+        )
+        soup = BeautifulSoup(file.getvalue(), "xml")
+        self.assertEqual(
+            soup.select("sitemap_name")[0].get_text(strip=True),
+            "Journal One Pages",
+        )
+        self.assertEqual(
+            soup.select("higher_sitemap loc_label")[0].get_text(strip=True),
+            "Journal One",
+        )
+        self.assertEqual(
+            soup.select("urlset url loc")[0].get_text(strip=True),
+            self.journal_one.site_url(
+                path=reverse("cms_page", args=[self.cms_page.name]),
+            ),
+        )
+        self.assertEqual(
+            soup.select("urlset url loc_label")[0].get_text(strip=True),
+            self.cms_page.display_name,
         )
 
     @override_settings(URL_CONFIG="path")
